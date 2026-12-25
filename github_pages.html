@@ -1,0 +1,2034 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>入試数学 基礎計算ドリル</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Noto Sans JP (UI用) & Noto Serif JP (問題文・教科書体風) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Noto+Serif+JP:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <!-- KaTeX (数式レンダリング) -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+
+    <style>
+        /* カスタムフォント設定 */
+        body {
+            font-family: 'Noto Sans JP', sans-serif;
+            background-color: #f4f5f2; /* 落ち着いたオフホワイト */
+            color: #1f2937;
+            overscroll-behavior: none;
+        }
+        .font-exam {
+            font-family: 'Noto Serif JP', serif;
+        }
+        
+        /* ドット方眼背景 */
+        .dot-grid-bg {
+            background-color: #ffffff;
+            background-image: radial-gradient(#cbd5e1 1.2px, transparent 1.2px);
+            background-size: 20px 20px;
+            background-position: 0 0;
+        }
+
+        /* キャンバスのタッチ操作最適化 */
+        #drawing-canvas,
+        #answer-canvas {
+            touch-action: none;
+            cursor: crosshair;
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* 解答欄の控えめな枠線と背景 */
+        .answer-box-bg {
+            background-color: #fcfcfd;
+            background-image: linear-gradient(to right, rgba(203, 213, 225, 0.25) 1px, transparent 1px),
+                              linear-gradient(to bottom, rgba(203, 213, 225, 0.25) 1px, transparent 1px);
+            background-size: 24px 24px;
+        }
+
+        /* KaTeXの調整 */
+        .katex {
+            font-size: 1.25em;
+        }
+        .katex-display {
+            margin: 0.75em 0;
+        }
+
+        /* スクロールバーの微調整 */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* アクティブなツールのスタイル */
+        .tool-btn.active {
+            background-color: #1e3a5f;
+            color: white;
+            border-color: #1e3a5f;
+        }
+        .color-btn.active {
+            ring: 2px;
+            transform: scale(1.15);
+            box-shadow: 0 0 0 2px #fff, 0 0 0 4px #1e3a5f;
+        }
+
+        /* 本番モード タイマー点滅（残り1分） */
+        @keyframes pulse-urgent {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.65; }
+        }
+        .timer-urgent {
+            animation: pulse-urgent 1s infinite;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- ヘッダー -->
+    <header class="bg-[#1e3a5f] text-white shadow-md z-20 sticky top-0">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="bg-white/15 p-2 rounded-lg">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold tracking-wide leading-tight">入試数学 基礎計算ドリル</h1>
+                    <p class="text-[11px] text-blue-100/80">反復演習 × 手書き計算ノート</p>
+                </div>
+            </div>
+
+            <!-- モード切り替え -->
+            <div class="flex items-center bg-[#152a45] p-1 rounded-lg border border-white/15">
+                <button id="mode-btn-practice" class="px-3 py-1.5 rounded-md text-xs font-bold transition cursor-pointer bg-white text-[#1e3a5f] shadow-sm">
+                    練習モード
+                </button>
+                <button id="mode-btn-exam" class="px-3 py-1.5 rounded-md text-xs font-bold transition cursor-pointer text-blue-100 hover:bg-white/10 flex items-center gap-1">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                    <span>本番モード（7分）</span>
+                </button>
+            </div>
+
+            <!-- 成績ステータス (練習モード用) -->
+            <div id="practice-stats" class="flex items-center gap-4 sm:gap-6 text-sm bg-white/10 px-4 py-1.5 rounded-full">
+                <div class="flex flex-col items-center sm:flex-row sm:gap-1.5">
+                    <span class="text-[10px] sm:text-xs text-blue-200">演習数</span>
+                    <span id="stat-total" class="font-bold text-base tabular-nums">0</span>
+                </div>
+                <div class="w-px h-5 bg-white/20"></div>
+                <div class="flex flex-col items-center sm:flex-row sm:gap-1.5">
+                    <span class="text-[10px] sm:text-xs text-blue-200">正答率</span>
+                    <span id="stat-rate" class="font-bold text-base tabular-nums">--%</span>
+                </div>
+                <div class="w-px h-5 bg-white/20"></div>
+                <div class="flex flex-col items-center sm:flex-row sm:gap-1.5">
+                    <span class="text-[10px] sm:text-xs text-blue-200">連続正解</span>
+                    <span id="stat-streak" class="font-bold text-base text-amber-300 tabular-nums">0</span>
+                </div>
+                <div class="hidden sm:block w-px h-5 bg-white/20"></div>
+                <span id="save-status" class="hidden sm:inline text-[11px] text-blue-200/80 whitespace-nowrap">読込中...</span>
+            </div>
+        </div>
+
+        <!-- 単元選択バー (練習モード用) -->
+        <div id="practice-category-bar" class="bg-[#152a45] border-t border-white/10">
+            <div class="max-w-7xl mx-auto px-4 py-2 flex items-center gap-2 overflow-x-auto no-scrollbar">
+                <span class="text-xs text-blue-200 shrink-0 mr-1">出題範囲:</span>
+                <div id="category-tabs" class="flex items-center gap-1.5">
+                    <!-- JSでタブを生成 -->
+                </div>
+            </div>
+        </div>
+
+        <!-- 本番モード タイマーバー (解答中のみ表示) -->
+        <div id="exam-timer-bar" class="hidden bg-[#152a45] border-t border-white/10">
+            <div class="max-w-7xl mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-3">
+                <!-- 問題ナビゲーションピル -->
+                <div id="exam-nav-pills" class="flex items-center gap-1.5 overflow-x-auto">
+                    <!-- JSで 問1〜問7 を生成 -->
+                </div>
+
+                <!-- タイマー & 終了ボタン -->
+                <div class="flex items-center gap-3 ml-auto">
+                    <div class="flex items-center gap-2 bg-white/10 px-3 py-1 rounded-lg">
+                        <svg class="w-4 h-4 text-blue-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                        <span id="exam-timer-display" class="font-mono text-lg font-bold tracking-wider tabular-nums text-white">07:00</span>
+                    </div>
+                    <button id="btn-exam-finish" class="bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold px-3.5 py-2 rounded-lg shadow-sm transition cursor-pointer whitespace-nowrap">
+                        終了して採点
+                    </button>
+                </div>
+            </div>
+            <!-- プログレスバー -->
+            <div class="w-full h-1.5 bg-white/15 overflow-hidden">
+                <div id="exam-progress-bar" class="h-full bg-teal-400 transition-all duration-1000 ease-linear" style="width: 100%;"></div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 本番モード: スタート画面 -->
+    <div id="exam-start-screen" class="hidden flex-1 max-w-2xl w-full mx-auto p-4 sm:p-8 flex items-center justify-center">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-10 w-full text-center">
+            <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-[#1e3a5f]/10 text-[#1e3a5f] mb-4">
+                <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+            </div>
+            <h2 class="font-exam text-2xl sm:text-3xl font-bold text-slate-900 mb-2">本番モード（7分）</h2>
+            <p class="text-sm text-slate-500 mb-6">高校入試の小問集合を想定したタイムアタック演習です。</p>
+
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-5 text-left mb-6 space-y-3 text-sm text-slate-700">
+                <div class="flex items-start gap-2.5">
+                    <span class="font-bold text-[#1e3a5f] shrink-0">・出題数</span>
+                    <span>全7問（正負の数 / 文字式 / 平方根 / 一次・連立・二次方程式 / 立体 から各1問）</span>
+                </div>
+                <div class="flex items-start gap-2.5">
+                    <span class="font-bold text-[#1e3a5f] shrink-0">・制限時間</span>
+                    <span>7分00秒（残り2分で黄色、残り1分で赤く警告されます）</span>
+                </div>
+                <div class="flex items-start gap-2.5">
+                    <span class="font-bold text-[#1e3a5f] shrink-0">・計算欄</span>
+                    <span>問1〜問7ごとに手書き計算メモが自動保存されます。自由に行き来して見直し可能です。</span>
+                </div>
+                <div class="flex items-start gap-2.5">
+                    <span class="font-bold text-[#1e3a5f] shrink-0">・採点方法</span>
+                    <span>解答中は答えを見られません。終了後に全7問まとめて自己採点します。</span>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-center mb-6">
+                <label class="flex items-center gap-2 text-sm text-slate-600 cursor-pointer select-none">
+                    <input type="checkbox" id="chk-exam-sound" checked class="rounded border-slate-300 text-[#1e3a5f] focus:ring-[#1e3a5f]">
+                    <span>終了時にアラーム音（チャイム）を鳴らす</span>
+                </label>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-3 justify-center">
+                <button id="btn-exam-start" class="bg-[#1e3a5f] hover:bg-[#2a4f80] text-white font-bold py-3.5 px-8 rounded-xl shadow-sm transition cursor-pointer text-base">
+                    本番スタート！
+                </button>
+                <button id="btn-exam-back-practice" class="bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-medium py-3.5 px-6 rounded-xl transition cursor-pointer text-sm">
+                    練習モードに戻る
+                </button>
+            </div>
+
+            <!-- 過去の記録一覧 (データがある時のみ表示) -->
+            <div id="exam-history-section" class="hidden mt-8 pt-6 border-t border-slate-200 text-left">
+                <h3 class="text-xs font-bold text-slate-500 mb-3 flex items-center gap-1.5">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                    これまでの本番モード記録
+                </h3>
+                <div id="exam-history-list" class="space-y-2 max-h-48 overflow-y-auto pr-1">
+                    <!-- JSで履歴を生成 -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 本番モード: 結果・まとめて自己採点画面 -->
+    <div id="exam-result-screen" class="hidden flex-1 max-w-4xl w-full mx-auto p-4 sm:p-6">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-8 mb-6">
+            <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-5 mb-6">
+                <div>
+                    <h2 class="font-exam text-2xl font-bold text-slate-900">まとめて自己採点・解説</h2>
+                    <p class="text-sm text-slate-500 mt-1">各問題の「○ 正解」「× 不正解」を押して得点を確認してください。</p>
+                </div>
+                <div class="flex items-center gap-4 bg-slate-50 border border-slate-200 rounded-xl px-5 py-3">
+                    <div class="text-center">
+                        <div class="text-[11px] text-slate-500">スコア</div>
+                        <div id="exam-score-display" class="text-2xl font-bold text-[#1e3a5f] tabular-nums">0 / 7</div>
+                    </div>
+                    <div class="w-px h-8 bg-slate-200"></div>
+                    <div class="text-center">
+                        <div class="text-[11px] text-slate-500">正答率</div>
+                        <div id="exam-accuracy-display" class="text-xl font-bold text-[#0f766e] tabular-nums">0%</div>
+                    </div>
+                    <div class="w-px h-8 bg-slate-200"></div>
+                    <div class="text-center">
+                        <div class="text-[11px] text-slate-500">所要時間</div>
+                        <div id="exam-elapsed-display" class="text-lg font-bold text-slate-700 tabular-nums">0分00秒</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 全7問リスト -->
+            <div id="exam-review-list" class="space-y-4">
+                <!-- JSで各問題を生成 -->
+            </div>
+
+            <!-- 下部アクション -->
+            <div class="mt-8 pt-6 border-t border-slate-100 flex flex-col sm:flex-row gap-3 justify-center">
+                <button id="btn-exam-retry" class="bg-[#1e3a5f] hover:bg-[#2a4f80] text-white font-bold py-3.5 px-8 rounded-xl shadow-sm transition cursor-pointer">
+                    もう一度本番に挑戦
+                </button>
+                <button id="btn-exam-result-back" class="bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-medium py-3.5 px-6 rounded-xl transition cursor-pointer">
+                    練習モードに戻る
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 確認モーダル (alert / confirm 代わり) -->
+    <div id="confirm-modal" class="hidden fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl shadow-lg max-w-sm w-full p-6 border border-slate-200">
+            <h3 id="confirm-modal-title" class="font-bold text-lg text-slate-900 mb-2">確認</h3>
+            <p id="confirm-modal-message" class="text-sm text-slate-600 mb-5 leading-relaxed"></p>
+            <div class="flex justify-end gap-2.5">
+                <button id="confirm-modal-cancel" class="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer transition">キャンセル</button>
+                <button id="confirm-modal-ok" class="px-4 py-2 text-sm font-bold text-white bg-[#1e3a5f] hover:bg-[#2a4f80] rounded-lg cursor-pointer transition">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- メインコンテンツ: PCは2カラム(45%:55%)、スマホは上下 -->
+    <main id="workspace-main" class="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-5 flex flex-col lg:flex-row gap-4 lg:gap-5">
+        
+        <!-- 左カラム: 問題・解答エリア (45%) -->
+        <section class="w-full lg:w-[45%] flex flex-col gap-4">
+            
+            <!-- 問題カード -->
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 sm:p-7 flex-1 flex flex-col">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-5">
+                    <div class="flex items-center gap-2.5">
+                        <span id="question-number" class="font-exam font-bold text-lg text-[#1e3a5f]">問 1</span>
+                        <span id="question-badge" class="text-xs font-medium px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
+                            正負の数
+                        </span>
+                    </div>
+                    <span id="shortcut-hint" class="text-[11px] text-slate-400 hidden sm:inline">Space: 答え / Enter: 次へ</span>
+                </div>
+
+                <!-- 問題本文 (明朝体寄り) -->
+                <div id="question-area" class="font-exam text-lg sm:text-xl leading-relaxed text-slate-800 my-auto py-4">
+                    <div id="question-text" class="mb-4"></div>
+                    <!-- 立体問題用SVGコンテナ -->
+                    <div id="question-svg" class="flex justify-center my-4 hidden"></div>
+                    <!-- 数式コンテナ -->
+                    <div id="question-math" class="py-3 px-2 overflow-x-auto text-center"></div>
+                </div>
+
+                <!-- 手書き解答欄 (無地に近い白背景・枠線付き) -->
+                <div class="mt-4 pt-4 border-t border-slate-100">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="text-xs font-bold text-slate-600 flex items-center gap-1.5">
+                            <span class="inline-block w-2 h-2 rounded-full bg-[#0f766e]"></span>
+                            解答欄（最終的な答えを記入）
+                        </span>
+                        <button id="btn-clear-answer" type="button" class="text-[11px] font-medium text-rose-600 hover:text-rose-700 hover:bg-rose-50 px-2 py-0.5 rounded border border-transparent hover:border-rose-200 transition cursor-pointer">
+                            解答消去
+                        </button>
+                    </div>
+                    <div id="answer-canvas-wrapper" class="relative w-full h-[136px] rounded-xl border-2 border-slate-300 answer-box-bg overflow-hidden shadow-inner">
+                        <span class="pointer-events-none select-none font-exam text-xs font-bold text-slate-400 absolute left-2.5 bottom-1.5 z-10">答</span>
+                        <canvas id="answer-canvas"></canvas>
+                    </div>
+                </div>
+
+                <!-- 操作ボタンエリア (練習モード用) -->
+                <div id="practice-controls" class="mt-5 pt-4 border-t border-slate-100 flex flex-col gap-3">
+                    <!-- 答えを見るボタン -->
+                    <button id="btn-show-answer" class="w-full bg-[#1e3a5f] hover:bg-[#2a4f80] text-white font-bold py-3.5 px-6 rounded-lg shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                        </svg>
+                        <span>答えと解説を見る</span>
+                    </button>
+
+                    <!-- 解答・解説パネル (初期は非表示) -->
+                    <div id="answer-panel" class="hidden bg-slate-50 rounded-xl border border-slate-200 p-4 sm:p-5 space-y-4">
+                        <div class="flex items-baseline gap-3 border-b border-slate-200 pb-3">
+                            <span class="text-xs font-bold text-[#0f766e] bg-teal-50 border border-teal-200 px-2 py-0.5 rounded shrink-0">答</span>
+                            <div id="answer-value" class="font-exam text-xl font-bold text-slate-900 overflow-x-auto"></div>
+                        </div>
+
+                        <div class="text-sm text-slate-700 leading-relaxed">
+                            <div class="text-xs font-bold text-slate-500 mb-1.5">【解説・途中式】</div>
+                            <div id="answer-explanation" class="space-y-2 overflow-x-auto"></div>
+                        </div>
+
+                        <!-- 自己採点ボタン -->
+                        <div id="self-grade-area" class="grid grid-cols-2 gap-3 pt-2">
+                            <button id="btn-correct" class="bg-[#0f766e] hover:bg-[#115e59] text-white font-medium py-2.5 px-4 rounded-lg shadow-sm transition flex items-center justify-center gap-1.5 cursor-pointer">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path>
+                                </svg>
+                                正解した！
+                            </button>
+                            <button id="btn-wrong" class="bg-white hover:bg-rose-50 text-rose-700 border border-rose-300 font-medium py-2.5 px-4 rounded-lg shadow-sm transition flex items-center justify-center gap-1.5 cursor-pointer">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"></path>
+                                </svg>
+                                惜しい / ミス
+                            </button>
+                        </div>
+
+                        <!-- 記録完了フィードバック -->
+                        <div id="graded-feedback" class="hidden text-center text-sm font-medium py-2 rounded-lg mt-2"></div>
+                    </div>
+
+                    <!-- 次の問題へボタン -->
+                    <button id="btn-next" class="w-full bg-white hover:bg-slate-50 text-[#1e3a5f] border-2 border-[#1e3a5f] font-bold py-3 px-6 rounded-lg transition-all flex items-center justify-center gap-2 cursor-pointer">
+                        <span>次の問題へ</span>
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 7l5 5m0 0l-5 5m5-5H6"></path>
+                        </svg>
+                    </button>
+                </div>
+
+                <!-- 操作ボタンエリア (本番モード用: 前の問題 / 次の問題) -->
+                <div id="exam-controls" class="hidden mt-6 pt-5 border-t border-slate-100 flex items-center gap-3">
+                    <button id="btn-exam-prev" class="flex-1 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-bold py-3 px-4 rounded-lg transition cursor-pointer flex items-center justify-center gap-1.5">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M11 17l-5-5m0 0l5-5m-5 5h12"></path>
+                        </svg>
+                        <span>前の問題</span>
+                    </button>
+                    <button id="btn-exam-next" class="flex-1 bg-[#1e3a5f] hover:bg-[#2a4f80] text-white font-bold py-3 px-4 rounded-lg transition cursor-pointer flex items-center justify-center gap-1.5">
+                        <span>次の問題</span>
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 7l5 5m0 0l-5 5m5-5H6"></path>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 右カラム: ドット方眼メモ用紙 (55%) -->
+        <section class="w-full lg:w-[55%] flex flex-col">
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 flex flex-col flex-1 overflow-hidden min-h-[420px] lg:min-h-0">
+                <!-- ツールバー -->
+                <div class="bg-slate-50 border-b border-slate-200 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <!-- ペン / 消しゴム -->
+                        <div class="flex items-center bg-white border border-slate-200 rounded-lg p-0.5 shadow-sm">
+                            <button id="tool-pen" type="button" class="tool-btn active px-2.5 py-1 rounded-md text-xs font-bold transition cursor-pointer border border-transparent flex items-center gap-1">
+                                <span>ペン</span>
+                            </button>
+                            <button id="tool-eraser" type="button" class="tool-btn px-2.5 py-1 rounded-md text-xs font-bold text-slate-600 transition cursor-pointer border border-transparent flex items-center gap-1">
+                                <span>消しゴム</span>
+                            </button>
+                        </div>
+
+                        <!-- 色選択 -->
+                        <div class="flex items-center gap-1.5 px-1">
+                            <button type="button" class="color-btn active w-5 h-5 rounded-full bg-[#1e293b] cursor-pointer transition" data-color="#1e293b" title="黒"></button>
+                            <button type="button" class="color-btn w-5 h-5 rounded-full bg-[#1d4ed8] cursor-pointer transition" data-color="#1d4ed8" title="青"></button>
+                            <button type="button" class="color-btn w-5 h-5 rounded-full bg-[#be123c] cursor-pointer transition" data-color="#be123c" title="赤"></button>
+                        </div>
+
+                        <!-- 太さ選択 -->
+                        <div class="flex items-center bg-white border border-slate-200 rounded-lg p-0.5 shadow-sm text-xs">
+                            <button type="button" class="size-btn px-2 py-1 rounded text-slate-600 cursor-pointer transition" data-size="2">細</button>
+                            <button type="button" class="size-btn active px-2 py-1 rounded bg-slate-200 text-slate-900 font-bold cursor-pointer transition" data-size="3.5">中</button>
+                            <button type="button" class="size-btn px-2 py-1 rounded text-slate-600 cursor-pointer transition" data-size="6">太</button>
+                        </div>
+                    </div>
+
+                    <!-- 操作ボタン -->
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                        <button id="btn-undo" type="button" class="px-2.5 py-1 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-lg text-xs font-medium cursor-pointer transition">
+                            戻す
+                        </button>
+                        <button id="btn-clear" type="button" class="px-2.5 py-1 bg-white hover:bg-rose-50 text-rose-600 border border-slate-200 hover:border-rose-200 rounded-lg text-xs font-medium cursor-pointer transition">
+                            メモ消去
+                        </button>
+                        <button id="btn-clear-all" type="button" class="px-2.5 py-1 bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 rounded-lg text-xs font-bold cursor-pointer transition">
+                            両方消去
+                        </button>
+                    </div>
+                </div>
+
+                <!-- キャンバスヘッダー情報 -->
+                <div class="px-3 py-1.5 bg-white border-b border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
+                    <span class="font-bold text-slate-600">メモ用紙（途中計算・ドット方眼）</span>
+                    <label id="auto-clear-label" class="flex items-center gap-1.5 cursor-pointer select-none">
+                        <input type="checkbox" id="chk-auto-clear" checked class="rounded border-slate-300 text-[#1e3a5f] focus:ring-[#1e3a5f]">
+                        <span>次の問題で両方消去</span>
+                    </label>
+                    <span id="exam-canvas-note" class="hidden text-[#0f766e] font-medium">問題ごとに自動保存されます</span>
+                </div>
+
+                <!-- 描画キャンバス -->
+                <div id="canvas-wrapper" class="relative flex-1 w-full min-h-[340px] dot-grid-bg overflow-hidden">
+                    <canvas id="drawing-canvas"></canvas>
+                </div>
+            </div>
+        </section>
+    </main>
+    <script>
+        // ==========================================
+        // 0. データ保存（localStorage 自動保存・GitHub Pages対応）
+        // ==========================================
+        const STORAGE_KEY_SUMMARY = 'math_drill_summary_v1';
+        const STORAGE_KEY_HISTORY = 'math_drill_exam_history_v1';
+
+        const elSaveStatus = document.getElementById('save-status');
+        function setSaveStatus(text) {
+            if (elSaveStatus) elSaveStatus.textContent = text;
+        }
+
+        function initCloudStorage() {
+            try {
+                const rawSummary = localStorage.getItem(STORAGE_KEY_SUMMARY);
+                if (rawSummary) {
+                    const data = JSON.parse(rawSummary);
+                    if (typeof data.totalAnswered === 'number') state.totalAnswered = data.totalAnswered;
+                    if (typeof data.correctCount === 'number') state.correctCount = data.correctCount;
+                    if (typeof data.streak === 'number') state.streak = data.streak;
+                    if (typeof data.questionCount === 'number' && data.questionCount > state.questionCount) {
+                        state.questionCount = data.questionCount;
+                    }
+                }
+
+                const rawHistory = localStorage.getItem(STORAGE_KEY_HISTORY);
+                if (rawHistory) {
+                    const history = JSON.parse(rawHistory);
+                    if (Array.isArray(history)) {
+                        state.examHistory = history;
+                        renderExamHistory();
+                    }
+                }
+
+                updateStatsUI();
+                setSaveStatus('ブラウザに保存済み');
+            } catch (err) {
+                console.error('読込エラー:', err);
+                setSaveStatus('読込失敗');
+            }
+        }
+
+        function saveProgress() {
+            try {
+                localStorage.setItem(STORAGE_KEY_SUMMARY, JSON.stringify({
+                    totalAnswered: state.totalAnswered,
+                    correctCount: state.correctCount,
+                    streak: state.streak,
+                    questionCount: state.questionCount
+                }));
+                setSaveStatus('ブラウザに保存済み');
+            } catch (err) {
+                console.error('保存エラー:', err);
+                setSaveStatus('保存失敗');
+            }
+        }
+
+        function saveExamRecordToGas(record) {
+            try {
+                localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(state.examHistory.slice(0, 15)));
+                setSaveStatus('ブラウザに保存済み');
+            } catch (err) {
+                console.error('履歴保存エラー:', err);
+                setSaveStatus('保存失敗');
+            }
+        }
+
+        // ==========================================
+        // 1. 状態管理 & 定数定義
+        // ==========================================
+        const CATEGORIES = [
+            { id: 'all', name: 'すべて（総合）' },
+            { id: 'signed', name: '正負の数' },
+            { id: 'literal', name: '文字式（通分）' },
+            { id: 'sqrt', name: '平方根' },
+            { id: 'linear', name: '一次方程式' },
+            { id: 'simul', name: '連立方程式' },
+            { id: 'quad', name: '二次方程式' },
+            { id: 'solid', name: '立体の体積・表面積' }
+        ];
+
+        const EXAM_DURATION_SEC = 7 * 60; // 7分 = 420秒
+        const EXAM_CAT_ORDER = ['signed', 'literal', 'sqrt', 'linear', 'simul', 'quad', 'solid'];
+
+        const state = {
+            appMode: 'practice', // 'practice' | 'exam-start' | 'exam-running' | 'exam-result'
+            currentCategory: 'all',
+            questionCount: 0,
+            totalAnswered: 0,
+            correctCount: 0,
+            streak: 0,
+            currentProblem: null,
+            isAnswerShown: false,
+            isGraded: false,
+            // 本番モード用状態
+            examProblems: [],
+            examIndex: 0,
+            examTimeLeft: EXAM_DURATION_SEC,
+            examElapsed: 0,
+            examTimerId: null,
+            examCanvasData: [],       // 各問題のメモ用紙DataURL
+            examAnswerCanvasData: [], // 各問題の解答欄DataURL
+            examGrades: [],           // 各問題の自己採点 (null | true | false)
+            examHistory: []           // 本番モードの過去記録
+        };
+
+        // ユーティリティ関数
+        const randInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+        const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+        const gcd = (a, b) => {
+            a = Math.abs(a); b = Math.abs(b);
+            while (b) { [a, b] = [b, a % b]; }
+            return a;
+        };
+        const lcm = (a, b) => Math.abs(a * b) / gcd(a, b);
+        const fmtSign = (n, isFirst = false) => {
+            if (isFirst) return `${n}`;
+            return n >= 0 ? `+ ${n}` : `- ${Math.abs(n)}`;
+        };
+        const fmtCoeff = (c, v, isFirst = false) => {
+            if (c === 0) return '';
+            const absC = Math.abs(c);
+            const numPart = absC === 1 ? '' : `${absC}`;
+            if (isFirst) return `${c < 0 ? '-' : ''}${numPart}${v}`;
+            return `${c > 0 ? '+' : '-'} ${numPart}${v}`;
+        };
+
+        // ==========================================
+        // 2. 問題自動生成エンジン
+        // ==========================================
+
+        /**
+         * 1. 正負の数 (累乗・分数・四則混合)
+         */
+        function genSigned() {
+            const type = randInt(1, 3);
+            if (type === 1) {
+                // 例: 8 + (1/4) * (-6^2)
+                const base = pick([2, 3, 4, 6]);
+                const sq = base * base;
+                const divisors = [];
+                for (let d = 2; d <= sq; d++) {
+                    if (sq % d === 0 && d !== sq) divisors.push(d);
+                }
+                const denom = pick(divisors);
+                const k = randInt(-12, 15);
+                const termVal = -(sq / denom); // -6^2 = -36 なので必ずマイナス
+                const ans = k + termVal;
+                return {
+                    category: '正負の数',
+                    prompt: '次の計算をせよ。',
+                    math: `${k} + \\dfrac{1}{${denom}} \\times (-${base}^2)`,
+                    answer: `${ans}`,
+                    explanation: [
+                        `累乗の計算に注意します。$(-${base}^2) = -${sq}$ です。`,
+                        `与式 $= ${k} + \\dfrac{1}{${denom}} \\times (-${sq})$`,
+                        `$= ${k} + (${termVal}) = ${ans}$`
+                    ]
+                };
+            } else if (type === 2) {
+                // 例: 12 - (-3)^2 * 2
+                const a = randInt(-10, 15);
+                const b = pick([2, 3, 4]);
+                const c = randInt(2, 5);
+                const op = pick(['+', '-']);
+                const bSq = b * b; // (-b)^2 なので正
+                const ans = op === '+' ? a + bSq * c : a - bSq * c;
+                return {
+                    category: '正負の数',
+                    prompt: '次の計算をせよ。',
+                    math: `${a} ${op} (-${b})^2 \\times ${c}`,
+                    answer: `${ans}`,
+                    explanation: [
+                        `$(-${b})^2 = ${bSq}$ を先に計算します。`,
+                        `与式 $= ${a} ${op} ${bSq} \\times ${c}$`,
+                        `$= ${a} ${op} ${bSq * c} = ${ans}$`
+                    ]
+                };
+            } else {
+                // 例: (-2)^3 / 4 + 7
+                const base = pick([2, 3, 4]);
+                const cube = -(base * base * base);
+                const d = pick([2, 4, base]);
+                const q = cube / d;
+                const k = randInt(-8, 12);
+                const ans = q + k;
+                return {
+                    category: '正負の数',
+                    prompt: '次の計算をせよ。',
+                    math: `(-${base})^3 \\div ${d} ${fmtSign(k)}`,
+                    answer: `${ans}`,
+                    explanation: [
+                        `$(-${base})^3 = ${cube}$ を計算します。`,
+                        `与式 $= ${cube} \\div ${d} ${fmtSign(k)}$`,
+                        `$= ${q} ${fmtSign(k)} = ${ans}$`
+                    ]
+                };
+            }
+        }
+
+        /**
+         * 2. 文字式の計算（通分）
+         */
+        function genLiteral() {
+            const d1 = pick([2, 3, 4, 5]);
+            const d2 = pick([3, 4, 6, 8, 9].filter(x => x !== d1));
+            const L = lcm(d1, d2);
+            const m1 = L / d1;
+            const m2 = L / d2;
+
+            const c1a = randInt(1, 5);
+            const c1b = randInt(-5, 5) || 2;
+            const c2a = randInt(1, 6);
+            const c2b = randInt(-5, 5) || -3;
+
+            const op = '-'; // 入試で符号ミスしやすい引き算をメインに
+
+            const resA = m1 * c1a - m2 * c2a;
+            const resB = m1 * c1b - m2 * c2b;
+
+            const fmtPoly = (a, b) => {
+                const pa = fmtCoeff(a, 'a', true);
+                const pb = fmtCoeff(b, 'b', pa === '');
+                return (pa + ' ' + pb).trim() || '0';
+            };
+
+            const num1 = fmtPoly(c1a, c1b);
+            const num2 = fmtPoly(c2a, c2b);
+            const expA = m1 * c1a;
+            const expB = m1 * c1b;
+            const exp2A = -m2 * c2a;
+            const exp2B = -m2 * c2b;
+
+            let ansLatex = '';
+            if (resA === 0 && resB === 0) {
+                ansLatex = '0';
+            } else {
+                const g = gcd(gcd(resA, resB), L);
+                const fL = L / g;
+                const fA = resA / g;
+                const fB = resB / g;
+                const fNum = fmtPoly(fA, fB);
+                ansLatex = fL === 1 ? fNum : `\\dfrac{${fNum}}{${fL}}`;
+            }
+
+            return {
+                category: '文字式（通分）',
+                prompt: '次の計算をせよ。',
+                math: `\\dfrac{${num1}}{${d1}} ${op} \\dfrac{${num2}}{${d2}}`,
+                answer: ansLatex,
+                explanation: [
+                    `分母を最小公倍数 $${L}$ に通分します。分子全体にかっこをつけるのがポイントです。`,
+                    `$= \\dfrac{${m1}(${num1}) - ${m2}(${num2})}{${L}}$`,
+                    `$= \\dfrac{${fmtCoeff(expA, 'a', true)} ${fmtCoeff(expB, 'b')} ${fmtCoeff(exp2A, 'a')} ${fmtCoeff(exp2B, 'b')}}{${L}}$`,
+                    `$= \\dfrac{${fmtPoly(resA, resB)}}{${L}}${ansLatex !== `\\dfrac{${fmtPoly(resA, resB)}}{${L}}` ? ` = ${ansLatex}` : ''}`
+                ]
+            };
+        }
+
+        /**
+         * 3. 平方根の計算
+         */
+        function genSqrt() {
+            const type = randInt(1, 3);
+            if (type === 1) {
+                // 例: (1 - sqrt(5))^2
+                const a = randInt(1, 5);
+                const b = pick([2, 3, 5, 6, 7]);
+                const op = pick(['+', '-']);
+                const rat = a * a + b;
+                const irr = 2 * a;
+                return {
+                    category: '平方根',
+                    prompt: '次の計算をせよ。',
+                    math: `(${a} ${op} \\sqrt{${b}})^2`,
+                    answer: `${rat} ${op} ${irr}\\sqrt{${b}}`,
+                    explanation: [
+                        `乗法公式 $(x ${op} y)^2 = x^2 ${op} 2xy + y^2$ を使います。`,
+                        `$= ${a}^2 ${op} 2 \\times ${a} \\times \\sqrt{${b}} + (\\sqrt{${b}})^2$`,
+                        `$= ${a * a} ${op} ${irr}\\sqrt{${b}} + ${b} = ${rat} ${op} ${irr}\\sqrt{${b}}$`
+                    ]
+                };
+            } else if (type === 2) {
+                // 例: (sqrt(5) + 2)(sqrt(5) - 2)
+                const a = pick([3, 5, 6, 7, 10]);
+                const b = randInt(1, 4);
+                const ans = a - b * b;
+                return {
+                    category: '平方根',
+                    prompt: '次の計算をせよ。',
+                    math: `(\\sqrt{${a}} + ${b})(\\sqrt{${a}} - ${b})`,
+                    answer: `${ans}`,
+                    explanation: [
+                        `乗法公式 $(x+y)(x-y) = x^2 - y^2$ を使います。`,
+                        `$= (\\sqrt{${a}})^2 - ${b}^2 = ${a} - ${b * b} = ${ans}$`
+                    ]
+                };
+            } else {
+                // 例: sqrt(12) + 6 / sqrt(3)
+                const p = pick([2, 3, 5]);
+                const k = randInt(2, 4);
+                const inside = k * k * p;
+                const m = randInt(1, 4);
+                const num = m * p;
+                const ansCoeff = k + m;
+                return {
+                    category: '平方根',
+                    prompt: '次の計算をせよ。',
+                    math: `\\sqrt{${inside}} + \\dfrac{${num}}{\\sqrt{${p}}}`,
+                    answer: `${ansCoeff}\\sqrt{${p}}`,
+                    explanation: [
+                        `根号の中を簡単にして、分母を有理化します。`,
+                        `$\\sqrt{${inside}} = ${k}\\sqrt{${p}}$、$\\dfrac{${num}}{\\sqrt{${p}}} = \\dfrac{${num}\\sqrt{${p}}}{${p}} = ${m}\\sqrt{${p}}$`,
+                        `よって、$${k}\\sqrt{${p}} + ${m}\\sqrt{${p}} = ${ansCoeff}\\sqrt{${p}}$`
+                    ]
+                };
+            }
+        }
+
+        /**
+         * 4. 一次方程式
+         */
+        function genLinear() {
+            const x = randInt(-6, 7) || 3;
+            const a = randInt(2, 8);
+            const c = pick([1, 2, 3, 4, 5].filter(v => v !== a));
+            const b = randInt(-9, 9) || 4;
+            const d = (a - c) * x + b; // 必ず整数解 x になるように逆算
+
+            return {
+                category: '一次方程式',
+                prompt: '次の一元一次方程式を解け。',
+                math: `${fmtCoeff(a, 'x', true)} ${fmtSign(b)} = ${fmtCoeff(c, 'x', true)} ${fmtSign(d)}`,
+                answer: `x = ${x}`,
+                explanation: [
+                    `$x$ の項を左辺に、数の項を右辺に移項します。`,
+                    `${fmtCoeff(a, 'x', true)} ${fmtCoeff(-c, 'x')} = ${d} ${fmtSign(-b)}`,
+                    `${fmtCoeff(a - c, 'x', true)} = ${d - b}`,
+                    `両辺を $${a - c}$ で割ると、$x = ${x}$`
+                ]
+            };
+        }
+
+        /**
+         * 5. 連立方程式
+         */
+        function genSimul() {
+            const x = randInt(-4, 5) || 2;
+            const y = randInt(-4, 5) || -1;
+
+            // 係数を設定して行列式が0にならないようにする
+            let a1 = 1, b1 = randInt(2, 4) * pick([1, -1]);
+            let a2 = randInt(2, 3), b2 = randInt(1, 5) * pick([1, -1]);
+            while (a1 * b2 - a2 * b1 === 0) {
+                b2 = randInt(1, 5) * pick([1, -1]);
+            }
+
+            const c1 = a1 * x + b1 * y;
+            const c2 = a2 * x + b2 * y;
+
+            const eq1 = `${fmtCoeff(a1, 'x', true)} ${fmtCoeff(b1, 'y')} = ${c1}`;
+            const eq2 = `${fmtCoeff(a2, 'x', true)} ${fmtCoeff(b2, 'y')} = ${c2}`;
+
+            const newB1 = a2 * b1;
+            const newC1 = a2 * c1;
+            const diffB = newB1 - b2;
+            const diffC = newC1 - c2;
+
+            return {
+                category: '連立方程式',
+                prompt: '次の連立方程式を解け。',
+                math: `\\begin{cases} ${eq1} \\\\ ${eq2} \\end{cases}`,
+                answer: `x = ${x}, \\quad y = ${y}`,
+                explanation: [
+                    `上の式を①、下の式を②とします。`,
+                    `① $\\times ${a2} - $ ② より、$x$ を消去します。`,
+                    `$(${newB1}y) - (${b2}y) = ${newC1} - (${c2})$`,
+                    `$${diffB}y = ${diffC} \\implies y = ${y}$`,
+                    `$y = ${y}$ を①に代入して、$x = ${x}$`
+                ]
+            };
+        }
+
+        /**
+         * 6. 二次方程式
+         */
+        function genQuad() {
+            const type = randInt(1, 3);
+            if (type === 1) {
+                // 因数分解 (x - p)(x - q) = 0
+                const p = randInt(-8, 8) || 1;
+                let q = randInt(-8, 8) || -3;
+                while (p === q) q = randInt(-8, 8) || 2;
+
+                const b = -(p + q);
+                const c = p * q;
+                const sol = [p, q].sort((a, b) => a - b);
+
+                const f1 = p > 0 ? `(x - ${p})` : `(x + ${Math.abs(p)})`;
+                const f2 = q > 0 ? `(x - ${q})` : `(x + ${Math.abs(q)})`;
+
+                return {
+                    category: '二次方程式',
+                    prompt: '次の二次方程式を解け。',
+                    math: `x^2 ${fmtCoeff(b, 'x')} ${fmtSign(c)} = 0`,
+                    answer: `x = ${sol[0]}, \\quad ${sol[1]}`,
+                    explanation: [
+                        `左辺を因数分解します。足して $${b}$、かけて $${c}$ になる2つの数を探します。`,
+                        `${f1}${f2} = 0`,
+                        `よって、$x = ${sol[0]}, \\; ${sol[1]}$`
+                    ]
+                };
+            } else if (type === 2) {
+                // x^2 = k
+                const a = randInt(2, 9);
+                return {
+                    category: '二次方程式',
+                    prompt: '次の二次方程式を解け。',
+                    math: `x^2 - ${a * a} = 0`,
+                    answer: `x = \\pm ${a}`,
+                    explanation: [
+                        `$x^2 = ${a * a}$ より、平方根をとります。`,
+                        `$x = \\pm ${a}$`
+                    ]
+                };
+            } else {
+                // x^2 + bx = 0
+                const a = randInt(-9, 9) || 5;
+                const sol = [0, -a].sort((u, v) => u - v);
+                return {
+                    category: '二次方程式',
+                    prompt: '次の二次方程式を解け。',
+                    math: `x^2 ${fmtCoeff(a, 'x')} = 0`,
+                    answer: `x = ${sol[0]}, \\quad ${sol[1]}`,
+                    explanation: [
+                        `共通因数 $x$ でくくります。`,
+                        `$x(x ${fmtSign(a)}) = 0$`,
+                        `よって、$x = ${sol[0]}, \\; ${sol[1]}$`
+                    ]
+                };
+            }
+        }
+
+        /**
+         * 7. 立体の体積・表面積 (SVG見取り図付き)
+         */
+        function genSolid() {
+            const shape = pick(['cylinder', 'cone', 'triPrism', 'rectPrism']);
+            const ask = pick(['volume', 'surface']);
+
+            if (shape === 'cylinder') {
+                const r = randInt(2, 6);
+                const h = randInt(4, 10);
+                const svg = `
+                    <svg width="210" height="170" viewBox="0 0 210 170" class="overflow-visible">
+                        <!-- 底面の奥側（破線） -->
+                        <path d="M 45 125 A 55 18 0 0 1 155 125" fill="none" stroke="#64748b" stroke-width="1.5" stroke-dasharray="4,4"/>
+                        <!-- 底面の手前側 -->
+                        <path d="M 45 125 A 55 18 0 0 0 155 125" fill="#e2e8f0" fill-opacity="0.35" stroke="#1e293b" stroke-width="1.8"/>
+                        <!-- 側面 -->
+                        <line x1="45" y1="40" x2="45" y2="125" stroke="#1e293b" stroke-width="1.8"/>
+                        <line x1="155" y1="40" x2="155" y2="125" stroke="#1e293b" stroke-width="1.8"/>
+                        <!-- 上底面 -->
+                        <ellipse cx="100" cy="40" rx="55" ry="18" fill="#f1f5f9" stroke="#1e293b" stroke-width="1.8"/>
+                        <!-- 半径の線 -->
+                        <line x1="100" y1="40" x2="155" y2="40" stroke="#0f766e" stroke-width="1.8"/>
+                        <circle cx="100" cy="40" r="2.5" fill="#0f766e"/>
+                        <text x="122" y="34" font-size="13" font-weight="bold" fill="#0f766e" text-anchor="middle">${r} cm</text>
+                        <!-- 高さのラベル -->
+                        <text x="165" y="87" font-size="13" font-weight="bold" fill="#1e3a5f">${h} cm</text>
+                    </svg>
+                `;
+                if (ask === 'volume') {
+                    const ans = r * r * h;
+                    return {
+                        category: '立体の体積・表面積',
+                        prompt: `次の円柱の体積を求めよ。ただし、円周率は $\\pi$ とする。`,
+                        svg,
+                        math: '',
+                        answer: `${ans}\\pi \\text{ cm}^3`,
+                        explanation: [
+                            `円柱の体積 $= \\text{底面積} \\times \\text{高さ}$`,
+                            `$= (\\pi \\times ${r}^2) \\times ${h} = ${r * r}\\pi \\times ${h} = ${ans}\\pi \\text{ cm}^3$`
+                        ]
+                    };
+                } else {
+                    const base = r * r;
+                    const side = 2 * r * h;
+                    const ans = 2 * base + side;
+                    return {
+                        category: '立体の体積・表面積',
+                        prompt: `次の円柱の表面積を求めよ。ただし、円周率は $\\pi$ とする。`,
+                        svg,
+                        math: '',
+                        answer: `${ans}\\pi \\text{ cm}^2`,
+                        explanation: [
+                            `底面積（1つ分）：$\\pi \\times ${r}^2 = ${base}\\pi \\text{ cm}^2$`,
+                            `側面積：$(2\\pi \\times ${r}) \\times ${h} = ${side}\\pi \\text{ cm}^2$`,
+                            `表面積 $= ${base}\\pi \\times 2 + ${side}\\pi = ${ans}\\pi \\text{ cm}^2$`
+                        ]
+                    };
+                }
+            } else if (shape === 'cone') {
+                // ピタゴラス数で母線・高さ・半径が綺麗な整数になる組み合わせ
+                const triples = [
+                    { r: 3, h: 4, l: 5 },
+                    { r: 6, h: 8, l: 10 },
+                    { r: 5, h: 12, l: 13 }
+                ];
+                const { r, h, l } = pick(triples);
+                const svg = `
+                    <svg width="210" height="175" viewBox="0 0 210 175" class="overflow-visible">
+                        <!-- 底面の奥側（破線） -->
+                        <path d="M 45 135 A 55 18 0 0 1 155 135" fill="none" stroke="#64748b" stroke-width="1.5" stroke-dasharray="4,4"/>
+                        <!-- 底面の手前側 -->
+                        <path d="M 45 135 A 55 18 0 0 0 155 135" fill="#e2e8f0" fill-opacity="0.35" stroke="#1e293b" stroke-width="1.8"/>
+                        <!-- 頂点と母線 -->
+                        <line x1="100" y1="22" x2="45" y2="135" stroke="#1e293b" stroke-width="1.8"/>
+                        <line x1="100" y1="22" x2="155" y2="135" stroke="#1e293b" stroke-width="1.8"/>
+                        <!-- 高さ（破線） -->
+                        <line x1="100" y1="22" x2="100" y2="135" stroke="#1e3a5f" stroke-width="1.5" stroke-dasharray="4,3"/>
+                        <!-- 半径 -->
+                        <line x1="100" y1="135" x2="155" y2="135" stroke="#0f766e" stroke-width="1.8"/>
+                        <circle cx="100" cy="135" r="2.5" fill="#0f766e"/>
+                        <text x="128" y="150" font-size="13" font-weight="bold" fill="#0f766e" text-anchor="middle">${r} cm</text>
+                        <text x="95" y="88" font-size="13" font-weight="bold" fill="#1e3a5f" text-anchor="end">${h} cm</text>
+                        <text x="135" y="75" font-size="13" font-weight="bold" fill="#b45309">${l} cm</text>
+                    </svg>
+                `;
+                if (ask === 'volume') {
+                    const ans = (r * r * h) / 3;
+                    return {
+                        category: '立体の体積・表面積',
+                        prompt: `次の円錐の体積を求めよ。ただし、円周率は $\\pi$ とする。`,
+                        svg,
+                        math: '',
+                        answer: `${ans}\\pi \\text{ cm}^3`,
+                        explanation: [
+                            `円錐の体積 $= \\dfrac{1}{3} \\times \\text{底面積} \\times \\text{高さ}$`,
+                            `$= \\dfrac{1}{3} \\times (\\pi \\times ${r}^2) \\times ${h} = ${ans}\\pi \\text{ cm}^3$`
+                        ]
+                    };
+                } else {
+                    const base = r * r;
+                    const side = r * l;
+                    const ans = base + side;
+                    return {
+                        category: '立体の体積・表面積',
+                        prompt: `次の円錐の表面積を求めよ。ただし、円周率は $\\pi$ とする。`,
+                        svg,
+                        math: '',
+                        answer: `${ans}\\pi \\text{ cm}^2`,
+                        explanation: [
+                            `底面積：$\\pi \\times ${r}^2 = ${base}\\pi \\text{ cm}^2$`,
+                            `側面積（公式 $\\pi \\times \\text{母線} \\times \\text{半径}$）：$\\pi \\times ${l} \\times ${r} = ${side}\\pi \\text{ cm}^2$`,
+                            `表面積 $= ${base}\\pi + ${side}\\pi = ${ans}\\pi \\text{ cm}^2$`
+                        ]
+                    };
+                }
+            } else {
+                // 直方体（四角柱）
+                const w = randInt(3, 8);
+                const d = randInt(2, 6);
+                const h = randInt(4, 9);
+                const svg = `
+                    <svg width="210" height="160" viewBox="0 0 210 160" class="overflow-visible">
+                        <!-- 奥の破線 -->
+                        <line x1="70" y1="95" x2="70" y2="30" stroke="#64748b" stroke-width="1.4" stroke-dasharray="4,4"/>
+                        <line x1="70" y1="95" x2="35" y2="125" stroke="#64748b" stroke-width="1.4" stroke-dasharray="4,4"/>
+                        <line x1="70" y1="95" x2="170" y2="95" stroke="#64748b" stroke-width="1.4" stroke-dasharray="4,4"/>
+                        <!-- 手前の面 -->
+                        <polygon points="35,60 135,60 135,125 35,125" fill="#f1f5f9" fill-opacity="0.5" stroke="#1e293b" stroke-width="1.8"/>
+                        <!-- 上面 -->
+                        <polygon points="35,60 70,30 170,30 135,60" fill="#e2e8f0" fill-opacity="0.4" stroke="#1e293b" stroke-width="1.8"/>
+                        <!-- 右側面 -->
+                        <polygon points="135,60 170,30 170,95 135,125" fill="#cbd5e1" fill-opacity="0.4" stroke="#1e293b" stroke-width="1.8"/>
+                        <!-- 寸法ラベル -->
+                        <text x="85" y="143" font-size="13" font-weight="bold" fill="#0f766e" text-anchor="middle">${w} cm</text>
+                        <text x="160" y="118" font-size="13" font-weight="bold" fill="#b45309">${d} cm</text>
+                        <text x="177" y="68" font-size="13" font-weight="bold" fill="#1e3a5f">${h} cm</text>
+                    </svg>
+                `;
+                if (ask === 'volume') {
+                    const ans = w * d * h;
+                    return {
+                        category: '立体の体積・表面積',
+                        prompt: `次の直方体の体積を求めよ。`,
+                        svg,
+                        math: '',
+                        answer: `${ans} \\text{ cm}^3`,
+                        explanation: [
+                            `直方体の体積 $= \\text{たて} \\times \\text{よこ} \\times \\text{高さ}$`,
+                            `$= ${w} \\times ${d} \\times ${h} = ${ans} \\text{ cm}^3$`
+                        ]
+                    };
+                } else {
+                    const ans = 2 * (w * d + d * h + h * w);
+                    return {
+                        category: '立体の体積・表面積',
+                        prompt: `次の直方体の表面積を求めよ。`,
+                        svg,
+                        math: '',
+                        answer: `${ans} \\text{ cm}^2`,
+                        explanation: [
+                            `表面積 $= 2 \\times (${w}\\times${d} + ${d}\\times${h} + ${h}\\times${w})$`,
+                            `$= 2 \\times (${w * d} + ${d * h} + ${h * w}) = ${ans} \\text{ cm}^2$`
+                        ]
+                    };
+                }
+            }
+        }
+
+        function generateProblem(catId) {
+            let target = catId;
+            if (catId === 'all') {
+                const pool = ['signed', 'literal', 'sqrt', 'linear', 'simul', 'quad', 'solid'];
+                target = pick(pool);
+            }
+            switch (target) {
+                case 'signed': return genSigned();
+                case 'literal': return genLiteral();
+                case 'sqrt': return genSqrt();
+                case 'linear': return genLinear();
+                case 'simul': return genSimul();
+                case 'quad': return genQuad();
+                case 'solid': return genSolid();
+                default: return genSigned();
+            }
+        }
+
+        // ==========================================
+        // 3. UIレンダリング & 学習フロー
+        // ==========================================
+        const elTabs = document.getElementById('category-tabs');
+        const elQNum = document.getElementById('question-number');
+        const elQBadge = document.getElementById('question-badge');
+        const elQText = document.getElementById('question-text');
+        const elQSvg = document.getElementById('question-svg');
+        const elQMath = document.getElementById('question-math');
+        const elBtnShow = document.getElementById('btn-show-answer');
+        const elAnsPanel = document.getElementById('answer-panel');
+        const elAnsVal = document.getElementById('answer-value');
+        const elAnsExp = document.getElementById('answer-explanation');
+        const elBtnCorrect = document.getElementById('btn-correct');
+        const elBtnWrong = document.getElementById('btn-wrong');
+        const elSelfGrade = document.getElementById('self-grade-area');
+        const elGradedFb = document.getElementById('graded-feedback');
+        const elBtnNext = document.getElementById('btn-next');
+
+        function renderKatexInElement(el) {
+            if (window.renderMathInElement) {
+                renderMathInElement(el, {
+                    delimiters: [
+                        { left: '$$', right: '$$', display: true },
+                        { left: '$', right: '$', display: false }
+                    ],
+                    throwOnError: false
+                });
+            }
+        }
+
+        function initTabs() {
+            elTabs.innerHTML = '';
+            CATEGORIES.forEach(cat => {
+                const btn = document.createElement('button');
+                btn.textContent = cat.name;
+                btn.className = `px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap transition cursor-pointer ${
+                    state.currentCategory === cat.id
+                        ? 'bg-white text-[#1e3a5f] shadow-sm'
+                        : 'text-blue-100 hover:bg-white/10'
+                }`;
+                btn.addEventListener('click', () => {
+                    state.currentCategory = cat.id;
+                    initTabs();
+                    loadNextProblem();
+                });
+                elTabs.appendChild(btn);
+            });
+        }
+
+        function updateStatsUI() {
+            document.getElementById('stat-total').textContent = state.totalAnswered;
+            const rate = state.totalAnswered === 0 ? '--%' : Math.round((state.correctCount / state.totalAnswered) * 100) + '%';
+            document.getElementById('stat-rate').textContent = rate;
+            document.getElementById('stat-streak').textContent = state.streak;
+        }
+
+        function renderProblemToCard(prob, labelNum) {
+            elQNum.textContent = labelNum;
+            elQBadge.textContent = prob.category;
+            elQText.innerHTML = prob.prompt;
+            renderKatexInElement(elQText);
+
+            if (prob.svg) {
+                elQSvg.innerHTML = prob.svg;
+                elQSvg.classList.remove('hidden');
+            } else {
+                elQSvg.innerHTML = '';
+                elQSvg.classList.add('hidden');
+            }
+
+            if (prob.math) {
+                elQMath.classList.remove('hidden');
+                katex.render(prob.math, elQMath, { displayMode: true, throwOnError: false });
+            } else {
+                elQMath.innerHTML = '';
+                elQMath.classList.add('hidden');
+            }
+        }
+
+        function loadNextProblem() {
+            state.questionCount++;
+            state.isAnswerShown = false;
+            state.isGraded = false;
+
+            const prob = generateProblem(state.currentCategory);
+            state.currentProblem = prob;
+
+            renderProblemToCard(prob, `問 ${state.questionCount}`);
+
+            elAnsPanel.classList.add('hidden');
+            elBtnShow.classList.remove('hidden');
+            elSelfGrade.classList.remove('hidden');
+            elGradedFb.classList.add('hidden');
+
+            // 自動消去オプションがONならメモと解答欄をクリア
+            if (document.getElementById('chk-auto-clear').checked) {
+                clearAllCanvases();
+            }
+        }
+
+        function showAnswer() {
+            if (state.appMode !== 'practice') return;
+            if (!state.currentProblem || state.isAnswerShown) return;
+            state.isAnswerShown = true;
+
+            katex.render(state.currentProblem.answer, elAnsVal, { displayMode: false, throwOnError: false });
+
+            elAnsExp.innerHTML = state.currentProblem.explanation
+                .map(line => `<p>${line}</p>`)
+                .join('');
+            renderKatexInElement(elAnsExp);
+
+            elBtnShow.classList.add('hidden');
+            elAnsPanel.classList.remove('hidden');
+        }
+
+        function recordGrade(isCorrect) {
+            if (state.isGraded) return;
+            state.isGraded = true;
+            state.totalAnswered++;
+
+            if (isCorrect) {
+                state.correctCount++;
+                state.streak++;
+                elGradedFb.textContent = '記録しました：正解！その調子です！';
+                elGradedFb.className = 'text-center text-sm font-bold py-2 rounded-lg mt-2 bg-teal-50 text-teal-700 border border-teal-200';
+            } else {
+                state.streak = 0;
+                elGradedFb.textContent = '記録しました：次はきっと解けます！';
+                elGradedFb.className = 'text-center text-sm font-bold py-2 rounded-lg mt-2 bg-rose-50 text-rose-700 border border-rose-200';
+            }
+
+            elSelfGrade.classList.add('hidden');
+            elGradedFb.classList.remove('hidden');
+            updateStatsUI();
+            saveProgress();
+        }
+
+        elBtnShow.addEventListener('click', showAnswer);
+        elBtnNext.addEventListener('click', loadNextProblem);
+        elBtnCorrect.addEventListener('click', () => recordGrade(true));
+        elBtnWrong.addEventListener('click', () => recordGrade(false));
+
+        // キーボードショートカット
+        document.addEventListener('keydown', (e) => {
+            if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+            if (state.appMode === 'practice') {
+                if (e.code === 'Space') {
+                    e.preventDefault();
+                    if (!state.isAnswerShown) showAnswer();
+                } else if (e.code === 'Enter') {
+                    e.preventDefault();
+                    loadNextProblem();
+                }
+            }
+        });
+
+        // ==========================================
+        // 3.5 本番モード（7分タイマー）ロジック
+        // ==========================================
+        const elModePractice = document.getElementById('mode-btn-practice');
+        const elModeExam = document.getElementById('mode-btn-exam');
+        const elPracticeStats = document.getElementById('practice-stats');
+        const elPracticeCatBar = document.getElementById('practice-category-bar');
+        const elExamTimerBar = document.getElementById('exam-timer-bar');
+        const elExamStartScreen = document.getElementById('exam-start-screen');
+        const elExamResultScreen = document.getElementById('exam-result-screen');
+        const elWorkspaceMain = document.getElementById('workspace-main');
+        const elPracticeControls = document.getElementById('practice-controls');
+        const elExamControls = document.getElementById('exam-controls');
+        const elShortcutHint = document.getElementById('shortcut-hint');
+        const elAutoClearLabel = document.getElementById('auto-clear-label');
+        const elExamCanvasNote = document.getElementById('exam-canvas-note');
+
+        const elExamNavPills = document.getElementById('exam-nav-pills');
+        const elExamTimerDisplay = document.getElementById('exam-timer-display');
+        const elExamProgressBar = document.getElementById('exam-progress-bar');
+
+        // カスタム確認モーダル（confirm()の代替）
+        let confirmCallback = null;
+        const elConfirmModal = document.getElementById('confirm-modal');
+        function showConfirmModal(title, message, onOk) {
+            document.getElementById('confirm-modal-title').textContent = title;
+            document.getElementById('confirm-modal-message').textContent = message;
+            confirmCallback = onOk;
+            elConfirmModal.classList.remove('hidden');
+        }
+        document.getElementById('confirm-modal-cancel').addEventListener('click', () => {
+            elConfirmModal.classList.add('hidden');
+            confirmCallback = null;
+        });
+        document.getElementById('confirm-modal-ok').addEventListener('click', () => {
+            elConfirmModal.classList.add('hidden');
+            if (confirmCallback) {
+                const fn = confirmCallback;
+                confirmCallback = null;
+                fn();
+            }
+        });
+
+        // 終了時の優しいチャイム音（Web Audio API）
+        function playChime() {
+            if (!document.getElementById('chk-exam-sound').checked) return;
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                const audioCtx = new AudioCtx();
+                const notes = [523.25, 659.25, 783.99]; // ド・ミ・ソ
+                notes.forEach((freq, i) => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, audioCtx.currentTime + i * 0.18);
+                    gain.gain.setValueAtTime(0.001, audioCtx.currentTime + i * 0.18);
+                    gain.gain.exponentialRampToValueAtTime(0.15, audioCtx.currentTime + i * 0.18 + 0.04);
+                    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + i * 0.18 + 0.8);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(audioCtx.currentTime + i * 0.18);
+                    osc.stop(audioCtx.currentTime + i * 0.18 + 0.85);
+                });
+            } catch (e) {
+                // 音声再生非対応環境では無視
+            }
+        }
+
+        function setModeTabStyle(isExam) {
+            if (isExam) {
+                elModeExam.className = 'px-3 py-1.5 rounded-md text-xs font-bold transition cursor-pointer bg-white text-[#1e3a5f] shadow-sm flex items-center gap-1';
+                elModePractice.className = 'px-3 py-1.5 rounded-md text-xs font-bold transition cursor-pointer text-blue-100 hover:bg-white/10';
+            } else {
+                elModePractice.className = 'px-3 py-1.5 rounded-md text-xs font-bold transition cursor-pointer bg-white text-[#1e3a5f] shadow-sm';
+                elModeExam.className = 'px-3 py-1.5 rounded-md text-xs font-bold transition cursor-pointer text-blue-100 hover:bg-white/10 flex items-center gap-1';
+            }
+        }
+
+        function stopExamTimer() {
+            if (state.examTimerId) {
+                clearInterval(state.examTimerId);
+                state.examTimerId = null;
+            }
+        }
+
+        function switchToPracticeMode() {
+            stopExamTimer();
+            state.appMode = 'practice';
+            setModeTabStyle(false);
+
+            elPracticeStats.classList.remove('hidden');
+            elPracticeCatBar.classList.remove('hidden');
+            elExamTimerBar.classList.add('hidden');
+            elExamStartScreen.classList.add('hidden');
+            elExamResultScreen.classList.add('hidden');
+            elWorkspaceMain.classList.remove('hidden');
+
+            elPracticeControls.classList.remove('hidden');
+            elExamControls.classList.add('hidden');
+            elShortcutHint.classList.remove('hidden');
+            elAutoClearLabel.classList.remove('hidden');
+            elExamCanvasNote.classList.add('hidden');
+
+            clearAllCanvases();
+            resizeAllCanvases();
+            loadNextProblem();
+        }
+
+        function switchToExamStart() {
+            stopExamTimer();
+            state.appMode = 'exam-start';
+            setModeTabStyle(true);
+
+            elPracticeStats.classList.add('hidden');
+            elPracticeCatBar.classList.add('hidden');
+            elExamTimerBar.classList.add('hidden');
+            elWorkspaceMain.classList.add('hidden');
+            elExamResultScreen.classList.add('hidden');
+            elExamStartScreen.classList.remove('hidden');
+        }
+
+        function startExam() {
+            state.appMode = 'exam-running';
+            state.examProblems = EXAM_CAT_ORDER.map(catId => generateProblem(catId));
+            state.examIndex = 0;
+            state.examTimeLeft = EXAM_DURATION_SEC;
+            state.examElapsed = 0;
+            state.examCanvasData = new Array(7).fill(null);
+            state.examAnswerCanvasData = new Array(7).fill(null);
+            state.examGrades = new Array(7).fill(null);
+
+            elExamStartScreen.classList.add('hidden');
+            elExamResultScreen.classList.add('hidden');
+            elWorkspaceMain.classList.remove('hidden');
+            elExamTimerBar.classList.remove('hidden');
+
+            elPracticeControls.classList.add('hidden');
+            elAnsPanel.classList.add('hidden');
+            elExamControls.classList.remove('hidden');
+            elShortcutHint.classList.add('hidden');
+            elAutoClearLabel.classList.add('hidden');
+            elExamCanvasNote.classList.remove('hidden');
+
+            clearAllCanvases();
+            resizeAllCanvases();
+            renderExamNavPills();
+            showExamProblem(0, false);
+            updateExamTimerUI();
+
+            stopExamTimer();
+            state.examTimerId = setInterval(() => {
+                state.examTimeLeft--;
+                state.examElapsed++;
+                updateExamTimerUI();
+                if (state.examTimeLeft <= 0) {
+                    finishExam(true);
+                }
+            }, 1000);
+        }
+
+        function formatTimeMMSS(sec) {
+            const s = Math.max(0, sec);
+            const m = Math.floor(s / 60);
+            const r = s % 60;
+            return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+        }
+
+        function updateExamTimerUI() {
+            elExamTimerDisplay.textContent = formatTimeMMSS(state.examTimeLeft);
+            const pct = Math.max(0, (state.examTimeLeft / EXAM_DURATION_SEC) * 100);
+            elExamProgressBar.style.width = `${pct}%`;
+
+            // 残り時間で色を変更
+            elExamTimerDisplay.classList.remove('text-white', 'text-amber-300', 'text-rose-400', 'timer-urgent');
+            elExamProgressBar.classList.remove('bg-teal-400', 'bg-amber-400', 'bg-rose-500');
+
+            if (state.examTimeLeft <= 60) {
+                elExamTimerDisplay.classList.add('text-rose-400', 'timer-urgent');
+                elExamProgressBar.classList.add('bg-rose-500');
+            } else if (state.examTimeLeft <= 120) {
+                elExamTimerDisplay.classList.add('text-amber-300');
+                elExamProgressBar.classList.add('bg-amber-400');
+            } else {
+                elExamTimerDisplay.classList.add('text-white');
+                elExamProgressBar.classList.add('bg-teal-400');
+            }
+        }
+
+        function renderExamNavPills() {
+            elExamNavPills.innerHTML = '';
+            state.examProblems.forEach((_, idx) => {
+                const btn = document.createElement('button');
+                btn.textContent = `問${idx + 1}`;
+                const isActive = idx === state.examIndex;
+                btn.className = `px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap transition cursor-pointer ${
+                    isActive
+                        ? 'bg-white text-[#1e3a5f] shadow-sm'
+                        : 'text-blue-100 hover:bg-white/15 bg-white/5'
+                }`;
+                btn.addEventListener('click', () => {
+                    if (idx !== state.examIndex) {
+                        showExamProblem(idx, true);
+                    }
+                });
+                elExamNavPills.appendChild(btn);
+            });
+        }
+
+        function restoreCanvasFromDataURL(targetCanvas, targetCtx, historyArr, dataUrl) {
+            targetCtx.save();
+            targetCtx.setTransform(1, 0, 0, 1, 0, 0);
+            targetCtx.clearRect(0, 0, targetCanvas.width, targetCanvas.height);
+            targetCtx.restore();
+            historyArr.length = 0;
+
+            if (!dataUrl) return;
+            const img = new Image();
+            img.onload = () => {
+                targetCtx.save();
+                targetCtx.setTransform(1, 0, 0, 1, 0, 0);
+                targetCtx.globalCompositeOperation = 'source-over';
+                targetCtx.drawImage(img, 0, 0);
+                targetCtx.restore();
+            };
+            img.src = dataUrl;
+        }
+
+        function saveCurrentExamCanvases() {
+            if (state.examIndex >= 0 && state.examIndex < 7) {
+                state.examCanvasData[state.examIndex] = canvas.toDataURL();
+                state.examAnswerCanvasData[state.examIndex] = answerCanvas.toDataURL();
+            }
+        }
+
+        function showExamProblem(idx, saveCurrent = true) {
+            if (saveCurrent) {
+                saveCurrentExamCanvases();
+            }
+            state.examIndex = idx;
+            const prob = state.examProblems[idx];
+            renderProblemToCard(prob, `問 ${idx + 1} / 7`);
+            renderExamNavPills();
+
+            // 前へ・次へボタン状態
+            document.getElementById('btn-exam-prev').disabled = (idx === 0);
+            document.getElementById('btn-exam-prev').classList.toggle('opacity-40', idx === 0);
+            document.getElementById('btn-exam-next').disabled = (idx === 6);
+            document.getElementById('btn-exam-next').classList.toggle('opacity-40', idx === 6);
+
+            // 保存されたメモ用紙と解答欄を復元
+            restoreCanvasFromDataURL(canvas, ctx, historyStack, state.examCanvasData[idx]);
+            restoreCanvasFromDataURL(answerCanvas, answerCtx, answerHistoryStack, state.examAnswerCanvasData[idx]);
+        }
+
+        function finishExam(isTimeUp = false) {
+            // 終了前に現在の問題のメモと解答欄を必ず保存
+            saveCurrentExamCanvases();
+            stopExamTimer();
+            playChime();
+            state.appMode = 'exam-result';
+
+            elExamTimerBar.classList.add('hidden');
+            elWorkspaceMain.classList.add('hidden');
+            elExamResultScreen.classList.remove('hidden');
+
+            const m = Math.floor(state.examElapsed / 60);
+            const s = state.examElapsed % 60;
+            document.getElementById('exam-elapsed-display').textContent = isTimeUp ? '7分00秒' : `${m}分${String(s).padStart(2, '0')}秒`;
+
+            renderExamReviewList();
+            updateExamScoreUI();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function updateExamScoreUI() {
+            const correct = state.examGrades.filter(g => g === true).length;
+            document.getElementById('exam-score-display').textContent = `${correct} / 7`;
+            document.getElementById('exam-accuracy-display').textContent = `${Math.round((correct / 7) * 100)}%`;
+        }
+
+        function renderExamHistory() {
+            const section = document.getElementById('exam-history-section');
+            const list = document.getElementById('exam-history-list');
+            if (!section || !list) return;
+
+            if (!state.examHistory || state.examHistory.length === 0) {
+                section.classList.add('hidden');
+                return;
+            }
+            section.classList.remove('hidden');
+            list.innerHTML = '';
+
+            state.examHistory.slice(0, 10).forEach(item => {
+                const row = document.createElement('div');
+                row.className = 'flex items-center justify-between text-xs bg-slate-50 border border-slate-200 rounded-lg px-3 py-2';
+                const dateStr = item.date || '';
+                row.innerHTML = `
+                    <span class="text-slate-500 tabular-nums">${dateStr}</span>
+                    <div class="flex items-center gap-3">
+                        <span class="font-bold text-[#1e3a5f] tabular-nums">${item.score} / 7問</span>
+                        <span class="font-bold text-[#0f766e] tabular-nums">${item.rate}%</span>
+                        <span class="text-slate-500 tabular-nums">${item.elapsed}</span>
+                    </div>
+                `;
+                list.appendChild(row);
+            });
+        }
+
+        function saveCurrentExamHistoryRecord() {
+            // 今回の採点結果を履歴に保存（同じセッション内では上書き更新）
+            const correct = state.examGrades.filter(g => g === true).length;
+            const rate = Math.round((correct / 7) * 100);
+            const elapsedText = document.getElementById('exam-elapsed-display').textContent;
+            const now = new Date();
+            const dateStr = `${now.getMonth() + 1}/${now.getDate()} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+            if (!state.examHistory) state.examHistory = [];
+            let currentRecord;
+            if (state.examHistory.length > 0 && state.examHistory[0].sessionId === state.currentExamSessionId) {
+                currentRecord = {
+                    sessionId: state.currentExamSessionId,
+                    date: dateStr,
+                    score: correct,
+                    rate,
+                    elapsed: elapsedText
+                };
+                state.examHistory[0] = currentRecord;
+            } else {
+                state.currentExamSessionId = Date.now();
+                currentRecord = {
+                    sessionId: state.currentExamSessionId,
+                    date: dateStr,
+                    score: correct,
+                    rate,
+                    elapsed: elapsedText
+                };
+                state.examHistory.unshift(currentRecord);
+                state.examHistory = state.examHistory.slice(0, 15);
+            }
+            renderExamHistory();
+            saveExamRecordToGas(currentRecord);
+        }
+
+        function renderExamReviewList() {
+            const listEl = document.getElementById('exam-review-list');
+            listEl.innerHTML = '';
+
+            state.examProblems.forEach((prob, idx) => {
+                const card = document.createElement('div');
+                card.className = 'bg-slate-50 border border-slate-200 rounded-xl p-4 sm:p-5 space-y-3';
+
+                // ヘッダー（問題番号・単元・○×ボタン）
+                const header = document.createElement('div');
+                header.className = 'flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2.5';
+
+                const leftTitle = document.createElement('div');
+                leftTitle.className = 'flex items-center gap-2';
+                leftTitle.innerHTML = `
+                    <span class="font-exam font-bold text-[#1e3a5f]">問 ${idx + 1}</span>
+                    <span class="text-xs font-medium px-2 py-0.5 rounded-full bg-white text-slate-600 border border-slate-200">${prob.category}</span>
+                `;
+                header.appendChild(leftTitle);
+
+                const gradeBtns = document.createElement('div');
+                gradeBtns.className = 'flex items-center gap-1.5';
+                const currentGrade = state.examGrades[idx];
+                gradeBtns.innerHTML = `
+                    <button type="button" data-idx="${idx}" data-val="true" class="grade-toggle-btn px-3 py-1 rounded-lg text-xs font-bold border transition cursor-pointer ${
+                        currentGrade === true
+                            ? 'bg-[#0f766e] text-white border-[#0f766e]'
+                            : 'bg-white text-teal-700 border-teal-300 hover:bg-teal-50'
+                    }">○ 正解</button>
+                    <button type="button" data-idx="${idx}" data-val="false" class="grade-toggle-btn px-3 py-1 rounded-lg text-xs font-bold border transition cursor-pointer ${
+                        currentGrade === false
+                            ? 'bg-rose-600 text-white border-rose-600'
+                            : 'bg-white text-rose-700 border-rose-300 hover:bg-rose-50'
+                    }">× 不正解</button>
+                `;
+                header.appendChild(gradeBtns);
+                card.appendChild(header);
+
+                // 問題文・図・数式
+                const qArea = document.createElement('div');
+                qArea.className = 'font-exam text-base text-slate-800';
+                const promptDiv = document.createElement('div');
+                promptDiv.innerHTML = prob.prompt;
+                qArea.appendChild(promptDiv);
+
+                if (prob.svg) {
+                    const svgWrap = document.createElement('div');
+                    svgWrap.className = 'flex justify-center my-2';
+                    svgWrap.innerHTML = prob.svg;
+                    qArea.appendChild(svgWrap);
+                }
+
+                if (prob.math) {
+                    const mathWrap = document.createElement('div');
+                    mathWrap.className = 'py-2 overflow-x-auto';
+                    katex.render(prob.math, mathWrap, { displayMode: true, throwOnError: false });
+                    qArea.appendChild(mathWrap);
+                }
+                renderKatexInElement(qArea);
+                card.appendChild(qArea);
+
+                const ansBox = document.createElement('div');
+                ansBox.className = 'bg-white border border-slate-200 rounded-lg p-3 sm:p-4 text-sm grid grid-cols-1 md:grid-cols-2 gap-4 items-start';
+
+                // 左側: 自分の手書き解答プレビュー
+                const userAnsWrap = document.createElement('div');
+                userAnsWrap.className = 'flex flex-col gap-1.5';
+                const userAnsLabel = document.createElement('div');
+                userAnsLabel.className = 'text-xs font-bold text-slate-500';
+                userAnsLabel.textContent = 'あなたの解答（手書き）';
+                userAnsWrap.appendChild(userAnsLabel);
+
+                const previewBox = document.createElement('div');
+                previewBox.className = 'rounded-lg border border-slate-200 answer-box-bg p-1.5 flex items-center justify-center min-h-[88px] overflow-hidden';
+                const savedAnsUrl = state.examAnswerCanvasData[idx];
+                if (savedAnsUrl) {
+                    const img = document.createElement('img');
+                    img.src = savedAnsUrl;
+                    img.alt = `問${idx + 1}の手書き解答`;
+                    img.className = 'max-h-[110px] w-auto object-contain';
+                    previewBox.appendChild(img);
+                } else {
+                    const emptyText = document.createElement('span');
+                    emptyText.className = 'text-xs text-slate-400';
+                    emptyText.textContent = '（未記入）';
+                    previewBox.appendChild(emptyText);
+                }
+                userAnsWrap.appendChild(previewBox);
+                ansBox.appendChild(userAnsWrap);
+
+                // 右側: 模範解答・解説
+                const modelAnsWrap = document.createElement('div');
+                const ansValWrap = document.createElement('div');
+                ansValWrap.className = 'flex items-baseline gap-2 mb-2';
+                const ansBadge = document.createElement('span');
+                ansBadge.className = 'text-xs font-bold text-[#0f766e] bg-teal-50 border border-teal-200 px-2 py-0.5 rounded shrink-0';
+                ansBadge.textContent = '模範解答';
+                const ansMath = document.createElement('span');
+                ansMath.className = 'font-exam font-bold text-slate-900 overflow-x-auto';
+                katex.render(prob.answer, ansMath, { displayMode: false, throwOnError: false });
+                ansValWrap.appendChild(ansBadge);
+                ansValWrap.appendChild(ansMath);
+                modelAnsWrap.appendChild(ansValWrap);
+
+                const expDiv = document.createElement('div');
+                expDiv.className = 'text-xs sm:text-sm text-slate-600 space-y-1 overflow-x-auto';
+                expDiv.innerHTML = prob.explanation.map(l => `<p>${l}</p>`).join('');
+                renderKatexInElement(expDiv);
+                modelAnsWrap.appendChild(expDiv);
+                ansBox.appendChild(modelAnsWrap);
+
+                card.appendChild(ansBox);
+                listEl.appendChild(card);
+            });
+
+            // ○×ボタンイベント
+            listEl.querySelectorAll('.grade-toggle-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const idx = parseInt(btn.dataset.idx, 10);
+                    const val = btn.dataset.val === 'true';
+                    state.examGrades[idx] = val;
+
+                    const parent = btn.parentElement;
+                    parent.querySelectorAll('.grade-toggle-btn').forEach(b => {
+                        const isThisTrue = b.dataset.val === 'true';
+                        if (isThisTrue && val === true) {
+                            b.className = 'grade-toggle-btn px-3 py-1 rounded-lg text-xs font-bold border transition cursor-pointer bg-[#0f766e] text-white border-[#0f766e]';
+                        } else if (!isThisTrue && val === false) {
+                            b.className = 'grade-toggle-btn px-3 py-1 rounded-lg text-xs font-bold border transition cursor-pointer bg-rose-600 text-white border-rose-600';
+                        } else if (isThisTrue) {
+                            b.className = 'grade-toggle-btn px-3 py-1 rounded-lg text-xs font-bold border transition cursor-pointer bg-white text-teal-700 border-teal-300 hover:bg-teal-50';
+                        } else {
+                            b.className = 'grade-toggle-btn px-3 py-1 rounded-lg text-xs font-bold border transition cursor-pointer bg-white text-rose-700 border-rose-300 hover:bg-rose-50';
+                        }
+                    });
+                    updateExamScoreUI();
+                    saveCurrentExamHistoryRecord();
+                });
+            });
+        }
+
+        // 本番モード関連ボタンイベント
+        elModePractice.addEventListener('click', () => {
+            if (state.appMode === 'practice') return;
+            if (state.appMode === 'exam-running') {
+                showConfirmModal('練習モードに戻りますか？', '進行中の本番モード（タイマー）は中断されます。', switchToPracticeMode);
+            } else {
+                switchToPracticeMode();
+            }
+        });
+        elModeExam.addEventListener('click', () => {
+            if (state.appMode === 'exam-start' || state.appMode === 'exam-running') return;
+            switchToExamStart();
+        });
+        document.getElementById('btn-exam-start').addEventListener('click', startExam);
+        document.getElementById('btn-exam-back-practice').addEventListener('click', switchToPracticeMode);
+        document.getElementById('btn-exam-result-back').addEventListener('click', switchToPracticeMode);
+        document.getElementById('btn-exam-retry').addEventListener('click', startExam);
+
+        document.getElementById('btn-exam-prev').addEventListener('click', () => {
+            if (state.examIndex > 0) showExamProblem(state.examIndex - 1, true);
+        });
+        document.getElementById('btn-exam-next').addEventListener('click', () => {
+            if (state.examIndex < 6) showExamProblem(state.examIndex + 1, true);
+        });
+        document.getElementById('btn-exam-finish').addEventListener('click', () => {
+            showConfirmModal('終了して採点しますか？', 'まだ時間が残っています。ここで終了して自己採点画面に進みますか？', () => finishExam(false));
+        });
+
+        // ==========================================
+        // 4. ドット計算欄 & 手書き解答欄（HTML5 Canvas + Pointer Events + 高DPI対応）
+        // ==========================================
+        const canvasWrapper = document.getElementById('canvas-wrapper');
+        const canvas = document.getElementById('drawing-canvas');
+        const ctx = canvas.getContext('2d');
+
+        const answerCanvasWrapper = document.getElementById('answer-canvas-wrapper');
+        const answerCanvas = document.getElementById('answer-canvas');
+        const answerCtx = answerCanvas.getContext('2d');
+
+        let currentTool = 'pen'; // 'pen' | 'eraser'
+        let currentColor = '#1e293b';
+        let currentSize = 3.5;
+
+        // Undo用履歴（メモ用紙・解答欄で個別に保持）
+        let historyStack = [];
+        let answerHistoryStack = [];
+        let lastEditedTarget = 'memo'; // 'memo' | 'answer'
+        const MAX_HISTORY = 25;
+
+        function resizeSingleCanvas(wrapper, targetCanvas, targetCtx) {
+            const rect = wrapper.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            if (rect.width <= 0 || rect.height <= 0) return;
+
+            // リサイズ前の内容を退避
+            const tempCanvas = document.createElement('canvas');
+            tempCanvas.width = targetCanvas.width;
+            tempCanvas.height = targetCanvas.height;
+            const tempCtx = tempCanvas.getContext('2d');
+            if (targetCanvas.width > 0 && targetCanvas.height > 0) {
+                tempCtx.drawImage(targetCanvas, 0, 0);
+            }
+
+            targetCanvas.width = Math.max(1, Math.floor(rect.width * dpr));
+            targetCanvas.height = Math.max(1, Math.floor(rect.height * dpr));
+            targetCanvas.style.width = `${rect.width}px`;
+            targetCanvas.style.height = `${rect.height}px`;
+
+            targetCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            targetCtx.lineCap = 'round';
+            targetCtx.lineJoin = 'round';
+
+            // 退避した内容を復元（物理ピクセル基準で描画）
+            if (tempCanvas.width > 0 && tempCanvas.height > 0) {
+                targetCtx.save();
+                targetCtx.setTransform(1, 0, 0, 1, 0, 0);
+                targetCtx.drawImage(tempCanvas, 0, 0);
+                targetCtx.restore();
+            }
+        }
+
+        function resizeAllCanvases() {
+            resizeSingleCanvas(canvasWrapper, canvas, ctx);
+            resizeSingleCanvas(answerCanvasWrapper, answerCanvas, answerCtx);
+        }
+
+        function saveStateFor(targetCanvas, stack) {
+            if (stack.length >= MAX_HISTORY) {
+                stack.shift();
+            }
+            stack.push(targetCanvas.toDataURL());
+        }
+
+        function undoCanvas() {
+            // 最後に編集した方を優先。履歴が空ならもう一方を見る
+            let targetCanvas = lastEditedTarget === 'answer' ? answerCanvas : canvas;
+            let targetCtx = lastEditedTarget === 'answer' ? answerCtx : ctx;
+            let stack = lastEditedTarget === 'answer' ? answerHistoryStack : historyStack;
+
+            if (stack.length === 0) {
+                targetCanvas = lastEditedTarget === 'answer' ? canvas : answerCanvas;
+                targetCtx = lastEditedTarget === 'answer' ? ctx : answerCtx;
+                stack = lastEditedTarget === 'answer' ? historyStack : answerHistoryStack;
+            }
+            if (stack.length === 0) return;
+
+            const lastState = stack.pop();
+            const img = new Image();
+            img.onload = () => {
+                targetCtx.save();
+                targetCtx.setTransform(1, 0, 0, 1, 0, 0);
+                targetCtx.globalCompositeOperation = 'source-over';
+                targetCtx.clearRect(0, 0, targetCanvas.width, targetCanvas.height);
+                targetCtx.drawImage(img, 0, 0);
+                targetCtx.restore();
+            };
+            img.src = lastState;
+        }
+
+        function clearSingleCanvas(targetCanvas, targetCtx, stack) {
+            targetCtx.save();
+            targetCtx.setTransform(1, 0, 0, 1, 0, 0);
+            targetCtx.clearRect(0, 0, targetCanvas.width, targetCanvas.height);
+            targetCtx.restore();
+            stack.length = 0;
+        }
+
+        function clearCanvas() {
+            clearSingleCanvas(canvas, ctx, historyStack);
+        }
+
+        function clearAnswerCanvas() {
+            clearSingleCanvas(answerCanvas, answerCtx, answerHistoryStack);
+        }
+
+        function clearAllCanvases() {
+            clearCanvas();
+            clearAnswerCanvas();
+        }
+
+        function setupDrawingEvents(targetCanvas, targetCtx, stack, targetName) {
+            let isDrawing = false;
+            let lastPos = null;
+
+            const getPos = (e) => {
+                const rect = targetCanvas.getBoundingClientRect();
+                return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+            };
+
+            targetCanvas.addEventListener('pointerdown', (e) => {
+                if (e.button !== 0 && e.pointerType === 'mouse') return;
+                e.preventDefault();
+                targetCanvas.setPointerCapture(e.pointerId);
+
+                lastEditedTarget = targetName;
+                saveStateFor(targetCanvas, stack);
+                isDrawing = true;
+                lastPos = getPos(e);
+
+                targetCtx.beginPath();
+                targetCtx.moveTo(lastPos.x, lastPos.y);
+                targetCtx.lineTo(lastPos.x + 0.1, lastPos.y + 0.1);
+                if (currentTool === 'eraser') {
+                    targetCtx.globalCompositeOperation = 'destination-out';
+                    targetCtx.lineWidth = currentSize * 5;
+                } else {
+                    targetCtx.globalCompositeOperation = 'source-over';
+                    targetCtx.strokeStyle = currentColor;
+                    targetCtx.lineWidth = currentSize;
+                }
+                targetCtx.stroke();
+            });
+
+            targetCanvas.addEventListener('pointermove', (e) => {
+                if (!isDrawing) return;
+                e.preventDefault();
+                const pos = getPos(e);
+
+                targetCtx.beginPath();
+                targetCtx.moveTo(lastPos.x, lastPos.y);
+                targetCtx.lineTo(pos.x, pos.y);
+                if (currentTool === 'eraser') {
+                    targetCtx.globalCompositeOperation = 'destination-out';
+                    targetCtx.lineWidth = currentSize * 5;
+                } else {
+                    targetCtx.globalCompositeOperation = 'source-over';
+                    targetCtx.strokeStyle = currentColor;
+                    targetCtx.lineWidth = currentSize;
+                }
+                targetCtx.stroke();
+
+                lastPos = pos;
+            });
+
+            const stopDrawing = (e) => {
+                if (!isDrawing) return;
+                isDrawing = false;
+                lastPos = null;
+                if (e && targetCanvas.hasPointerCapture && targetCanvas.hasPointerCapture(e.pointerId)) {
+                    targetCanvas.releasePointerCapture(e.pointerId);
+                }
+            };
+
+            targetCanvas.addEventListener('pointerup', stopDrawing);
+            targetCanvas.addEventListener('pointercancel', stopDrawing);
+        }
+
+        setupDrawingEvents(canvas, ctx, historyStack, 'memo');
+        setupDrawingEvents(answerCanvas, answerCtx, answerHistoryStack, 'answer');
+
+        // ツールバーイベント
+        const btnPen = document.getElementById('tool-pen');
+        const btnEraser = document.getElementById('tool-eraser');
+
+        btnPen.addEventListener('click', () => {
+            currentTool = 'pen';
+            btnPen.classList.add('active');
+            btnEraser.classList.remove('active');
+            btnEraser.classList.add('text-slate-600');
+            canvas.style.cursor = 'crosshair';
+            answerCanvas.style.cursor = 'crosshair';
+        });
+
+        btnEraser.addEventListener('click', () => {
+            currentTool = 'eraser';
+            btnEraser.classList.add('active');
+            btnEraser.classList.remove('text-slate-600');
+            btnPen.classList.remove('active');
+            canvas.style.cursor = 'cell';
+            answerCanvas.style.cursor = 'cell';
+        });
+
+        document.querySelectorAll('.color-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.color-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentColor = btn.dataset.color;
+                // 色を選んだら自動でペンモードにする
+                currentTool = 'pen';
+                btnPen.classList.add('active');
+                btnEraser.classList.remove('active');
+                canvas.style.cursor = 'crosshair';
+                answerCanvas.style.cursor = 'crosshair';
+            });
+        });
+
+        document.querySelectorAll('.size-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.size-btn').forEach(b => {
+                    b.classList.remove('active', 'bg-slate-200', 'text-slate-900');
+                    b.classList.add('text-slate-600');
+                });
+                btn.classList.add('active', 'bg-slate-200', 'text-slate-900');
+                btn.classList.remove('text-slate-600');
+                currentSize = parseFloat(btn.dataset.size);
+            });
+        });
+
+        document.getElementById('btn-undo').addEventListener('click', undoCanvas);
+        document.getElementById('btn-clear').addEventListener('click', clearCanvas);
+        document.getElementById('btn-clear-answer').addEventListener('click', clearAnswerCanvas);
+        document.getElementById('btn-clear-all').addEventListener('click', clearAllCanvases);
+
+        // ==========================================
+        // 5. 初期化
+        // ==========================================
+        window.addEventListener('resize', resizeAllCanvases);
+        window.addEventListener('load', () => {
+            initTabs();
+            resizeAllCanvases();
+            loadNextProblem();
+            initCloudStorage();
+        });
+    </script>
+</body>
+</html>
